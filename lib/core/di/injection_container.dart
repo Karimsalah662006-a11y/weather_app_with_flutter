@@ -1,44 +1,27 @@
 import 'package:get_it/get_it.dart';
-import '../network/dio_client.dart';
+import '../../features/weather/data/datasources/weather_remote_data_source.dart';
+import '../../features/weather/data/repo/weather_repository_impl.dart';
+import '../../features/weather/domain/repositories/weather_repository.dart';
 import '../../features/weather/domain/usecases/get_current_weather.dart';
-/// Global Service Locator instance shared across the application.
+import '../../features/weather/presentation/bloc/weather_bloc.dart';
+import '../network/dio_client.dart';
+
 final GetIt sl = GetIt.instance;
 
-/// Initializes all core services and feature dependency graphs.
-///
-/// Must be awaited in `main()` before `runApp(...)`.
-Future<void> init({String baseUrl = ''}) async {
-  // ===========================================================================
-  // Features
-  // ===========================================================================
-  sl.registerLazySingleton(()=> GetCurrentWeather(sl()));
-  //   // Feature: <FeatureName>
-  //   // BLoC / Cubit -> registerFactory (fresh instance per screen lifecycle)
-  //   // sl.registerFactory(() => SampleBloc(getSampleUseCase: sl()));
-  //   //
-  //   // UseCases -> registerLazySingleton
-  //   // sl.registerLazySingleton(() => GetSampleUseCase(sl()));
-  //   //
-  //   // Repository -> registerLazySingleton (bind abstract contract to impl)
-  //   // sl.registerLazySingleton<SampleRepository>(
-  //   //   () => SampleRepositoryImpl(remoteDataSource: sl()),
-  //   // );
-  //   //
-  //   // DataSources -> registerLazySingleton
-  //   // sl.registerLazySingleton<SampleRemoteDataSource>(
-  //   //   () => SampleRemoteDataSourceImpl(dioClient: sl()),
-  //   // );
+Future<void> init({String baseUrl = '', String apiKey = ''}) async {
+  sl.registerFactory(() => WeatherBloc(getCurrentWeather: sl()));
 
-  // ===========================================================================
-  // Core
-  // ===========================================================================
+  sl.registerLazySingleton(() => GetCurrentWeather(sl()));
+
+  sl.registerLazySingleton<WeatherRepository>(
+    () => WeatherRepositoryImpl(remoteDataSource: sl()),
+  );
+
+  sl.registerLazySingleton<WeatherRemoteDataSource>(
+    () => WeatherRemoteDataSourceImpl(dioClient: sl(), apiKey: apiKey),
+  );
+
   if (!sl.isRegistered<DioClient>()) {
     sl.registerLazySingleton<DioClient>(() => DioClient(baseUrl: baseUrl));
   }
-
-  // ===========================================================================
-  // External
-  // ===========================================================================
-  // Register external SDKs or storage engines here (e.g., SharedPreferences,
-  // Hive boxes, Firebase instances).
 }

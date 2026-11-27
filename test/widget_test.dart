@@ -16,7 +16,7 @@ void main() {
   testWidgets('StarterApp renders template readiness confirmation screen', (
     tester,
   ) async {
-    await tester.pumpWidget(const StarterApp());
+    await tester.pumpWidget(const WeatherApp());
 
     expect(find.text('Flutter Clean Starter'), findsOneWidget);
     expect(find.text('Clean Architecture Template Ready'), findsOneWidget);
