@@ -1,7 +1,6 @@
 import 'package:get_it/get_it.dart';
-
 import '../network/dio_client.dart';
-
+import '../../features/weather/domain/usecases/get_current_weather.dart';
 /// Global Service Locator instance shared across the application.
 final GetIt sl = GetIt.instance;
 
@@ -12,9 +11,7 @@ Future<void> init({String baseUrl = ''}) async {
   // ===========================================================================
   // Features
   // ===========================================================================
-  // Register each feature module below in isolated blocks to minimize merge
-  // conflicts across teammates. Follow this strict lifecycle convention:
-  //
+  sl.registerLazySingleton(()=> GetCurrentWeather(sl()));
   //   // Feature: <FeatureName>
   //   // BLoC / Cubit -> registerFactory (fresh instance per screen lifecycle)
   //   // sl.registerFactory(() => SampleBloc(getSampleUseCase: sl()));
