@@ -1,7 +1,8 @@
 import 'package:dio/dio.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
-import '../model/weather_model.dart';
+import '../models/weather_model.dart';
+import '../../domain/entities/weather.dart';
 
 abstract class WeatherRemoteDataSource {
   Future<WeatherModel> getCurrentWeather(String city);
@@ -16,26 +17,46 @@ class WeatherRemoteDataSourceImpl implements WeatherRemoteDataSource {
   final DioClient _dioClient;
   final String _apiKey;
 
-  static const String _baseUrl = 'https://api.openweathermap.org/data/2.5';
-
   @override
   Future<WeatherModel> getCurrentWeather(String city) async {
     try {
-      final response = await _dioClient.get(
-        '$_baseUrl/weather',
-        queryParameters: {
-          'q': city,
-          'appid': _apiKey,
-          'units': 'metric',
-        },
-      );
+      // Fetch current weather and forecast in parallel
+      final results = await Future.wait([
+        _dioClient.get(
+          '/weather',
+          queryParameters: {'q': city, 'appid': _apiKey, 'units': 'metric'},
+        ),
+        _dioClient.get(
+          '/forecast',
+          queryParameters: {
+            'q': city,
+            'appid': _apiKey,
+            'units': 'metric',
+            'cnt': 8, // next 24 hours (3h intervals)
+          },
+        ),
+      ]);
 
-      final data = response.data;
-      if (data == null) {
+      final currentData = results[0].data;
+      final forecastData = results[1].data;
+
+      if (currentData == null) {
         throw const ServerException(message: 'Empty response from server');
       }
 
-      return WeatherModel.fromJson(data);
+      List<HourlyWeather> hourly = [];
+      if (forecastData != null) {
+        final list = (forecastData['list'] as List<dynamic>?) ?? [];
+        hourly = list
+            .map((e) =>
+                HourlyWeatherModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+
+      return WeatherModel.fromCurrentAndForecast(
+        currentJson: currentData as Map<String, dynamic>,
+        hourly: hourly,
+      );
     } on DioException catch (e) {
       final statusCode = e.response?.statusCode;
       final responseData = e.response?.data;
